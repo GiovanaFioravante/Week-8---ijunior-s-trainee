@@ -1,57 +1,70 @@
+import { prisma } from '../config/prismaClient'; 
+
+
 //estrutura da tarefa 
 export interface Tarefa {
-  id: string;
+  id: number; 
   title: string;
   completed: boolean;
 }
 
 class TarefaService {
-  //array que simula o banco de dados 
-  private tarefas: Tarefa[] = [];
 
-  //cria uma nova tarefa com id aleatorio
-  criar(title: string): Tarefa {
-    const novaTarefa: Tarefa = {
-      id: Math.random().toString(36).substring(2, 9),
-      title,
-      completed: false //iniciada como pendente
-    };
+  //cria uma nova tarefa com id aleatorio 
+  async create(title: string) {
+    const novaTarefa = await prisma.task.create({
+      data: {
+        title,
+        //iniciada como pendente (o default no banco já faz isso)
+      }
+    });
 
-    this.tarefas.push(novaTarefa);
     return novaTarefa;
   }
 
   //listagem de tarefas com filtragem por status
-  listar(completedFilter?: string): Tarefa[] {
+  async getAll(completedFilter?: string) {
+    let filtro = {};
+    
     if (completedFilter !== undefined) {
       const isCompleted = completedFilter === 'true';
-      return this.tarefas.filter(t => t.completed === isCompleted);
+      filtro = { completed: isCompleted };
     }
-    return this.tarefas;
+    
+    return await prisma.task.findMany({
+      where: filtro
+    });
   }
 
   //busca da tarefa por id
-  buscarPorId(id: string): Tarefa | undefined {
-    return this.tarefas.find(t => t.id === id);
+  async getById(id: number) {
+    return await prisma.task.findUnique({
+      where: { id }
+    });
   }
 
   //atualiza os campos que foram enviados na requisição
-  atualizar(id: string, dados: { title?: string; completed?: boolean }): Tarefa | null {
-    const tarefa = this.buscarPorId(id);
+  async update(id: number, dados: { title?: string; completed?: boolean }) {
+    const tarefa = await this.getById(id);
     if (!tarefa) return null; //retorna null para o controller
 
-    if (dados.title !== undefined) tarefa.title = dados.title;
-    if (dados.completed !== undefined) tarefa.completed = dados.completed;
+    const tarefaAtualizada = await prisma.task.update({
+      where: { id },
+      data: dados
+    });
 
-    return tarefa;
+    return tarefaAtualizada;
   }
 
-  //remove a tarefa do array
-  deletar(id: string): boolean {
-    const index = this.tarefas.findIndex(t => t.id === id);
-    if (index === -1) return false; //caso nao encontrada
+  //remove a tarefa do array (Agora do banco de dados)
+  async delete(id: number): Promise<boolean> {
+    const tarefa = await this.getById(id);
+    if (!tarefa) return false; //caso nao encontrada
     
-    this.tarefas.splice(index, 1);
+    await prisma.task.delete({
+      where: { id }
+    });
+    
     return true;
   }
 }
