@@ -4,7 +4,7 @@ import tarefaService from '../services/TarefaService';
 class TarefaController { 
     
   //cria uma nova tarefa
-  criar(req: Request, res: Response) {
+  async criar(req: Request, res: Response) {
     try {
       const { title } = req.body;
       
@@ -14,7 +14,7 @@ class TarefaController {
       }
 
       //chama o service para persistir no array e devolve o status 210 (created) com o objeto criado
-      const novaTarefa = tarefaService.criar(title);
+      const novaTarefa = await tarefaService.create(title);
       return res.status(201).json(novaTarefa);
     } catch (error) {
         //previne qualquer imprevisto no servidor 
@@ -23,12 +23,12 @@ class TarefaController {
   }
 
   //listagem de tarefas
-  listar(req: Request, res: Response) {
+  async listar(req: Request, res: Response) {
     try {
       //parametro completed da url 
       const { completed } = req.query;
       //garante que seja tratado como string
-      const tarefas = tarefaService.listar(completed as string | undefined);
+      const tarefas = await tarefaService.getAll(completed as string | undefined);
       
       //devolve a lista de tarefas com status 200 (ok)
       return res.status(200).json(tarefas);
@@ -39,10 +39,10 @@ class TarefaController {
   }
 
   //buscar uma tarefa pelo id 
-  buscarPorId(req: Request, res: Response) {
+  async buscarPorId(req: Request, res: Response) {
     try {
-      const id = req.params.id as string;
-      const tarefa = tarefaService.buscarPorId(id);
+      const id = Number(req.params.id);
+      const tarefa = await tarefaService.getById(id);
 
       //caso nao encontre a tarefa, retorna 404 (Not Found) 
       if (!tarefa) {
@@ -56,14 +56,14 @@ class TarefaController {
   }
 
   //atualiza o conteúdo de uma tarefa 
-  atualizar(req: Request, res: Response) {
+  async atualizar(req: Request, res: Response) {
     try {
     //id da URL e dados do corpo
-      const id = req.params.id as string;
+      const id = Number(req.params.id);
       const { title, completed } = req.body;
 
       //aciona o service para encontrar e atualizar tarefa
-      const tarefaAtualizada = tarefaService.atualizar(id, { title, completed });
+      const tarefaAtualizada = await tarefaService.update(id, { title, completed });
 
       //se o service retornar null, a tarefa não existe
       if (!tarefaAtualizada) {
@@ -78,11 +78,11 @@ class TarefaController {
   }
 
   //remove uma tarefa
-  deletar(req: Request, res: Response) {
+  async deletar(req: Request, res: Response) {
     try {
-      const id = req.params.id as string;
+      const id = Number(req.params.id);
       //service procura o indive e o remove
-      const sucesso = tarefaService.deletar(id);
+      const sucesso = await tarefaService.delete(id);
 
       //se retornar false, o ID não foi encontrado
       if (!sucesso) {
@@ -98,4 +98,4 @@ class TarefaController {
 
 }
 
- export default new TarefaController();
+export default new TarefaController();
