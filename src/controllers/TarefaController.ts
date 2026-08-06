@@ -58,21 +58,20 @@ class TarefaController {
   //atualiza o conteúdo de uma tarefa 
   async atualizar(req: Request, res: Response) {
     try {
-    //id da URL e dados do corpo
+      //id da URL e dados do corpo
       const id = Number(req.params.id);
       const { title, completed } = req.body;
 
       //aciona o service para encontrar e atualizar tarefa
       const tarefaAtualizada = await tarefaService.update(id, { title, completed });
 
-      //se o service retornar null, a tarefa não existe
-      if (!tarefaAtualizada) {
-        return res.status(404).json({ error: 'Tarefa não encontrada' });
-      }
-
       //retorna a tarefa modificada
       return res.status(200).json(tarefaAtualizada);
     } catch (error) {
+      // se o service lançou o erro de não encontrada, devolve 404
+      if (error instanceof Error && error.message === 'Tarefa não encontrada.') {
+        return res.status(404).json({ error: 'Tarefa não encontrada' });
+      }
       return res.status(500).json({ error: 'Erro interno ao atualizar tarefa' });
     }
   }
@@ -81,17 +80,17 @@ class TarefaController {
   async deletar(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      //service procura o indive e o remove
-      const sucesso = await tarefaService.delete(id);
-
-      //se retornar false, o ID não foi encontrado
-      if (!sucesso) {
-        return res.status(404).json({ error: 'Tarefa não encontrada' });
-      }
+      
+      //service procura o indice e o remove
+      await tarefaService.delete(id);
 
       // Status 204 (No Content) confirma que deu certo
       return res.status(204).send();
     } catch (error) {
+      // se o service lançou o erro de não encontrada, devolve 404
+      if (error instanceof Error && error.message === 'Tarefa não encontrada.') {
+        return res.status(404).json({ error: 'Tarefa não encontrada' });
+      }
       return res.status(500).json({ error: 'Erro interno ao deletar tarefa' });
     }
   }

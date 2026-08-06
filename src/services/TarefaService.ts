@@ -1,21 +1,20 @@
-import { prisma } from '../config/prismaClient'; 
+import  { prisma } from '../config/prismaClient';
+import { Prisma } from '../../generated/prisma/client.js';
 
 
-//estrutura da tarefa 
 export interface Tarefa {
-  id: number; 
+  id: number;
   title: string;
   completed: boolean;
 }
 
 class TarefaService {
-
-  //cria uma nova tarefa com id aleatorio 
+  //cria uma nova tarefa com id aleatorio (Gerenciado pelo Prisma)
   async create(title: string) {
     const novaTarefa = await prisma.task.create({
       data: {
         title,
-        //iniciada como pendente (o default no banco já faz isso)
+        //iniciada como pendente
       }
     });
 
@@ -45,27 +44,33 @@ class TarefaService {
 
   //atualiza os campos que foram enviados na requisição
   async update(id: number, dados: { title?: string; completed?: boolean }) {
-    const tarefa = await this.getById(id);
-    if (!tarefa) return null; //retorna null para o controller
-
-    const tarefaAtualizada = await prisma.task.update({
-      where: { id },
-      data: dados
-    });
-
-    return tarefaAtualizada;
+    try {
+      const tarefaAtualizada = await prisma.task.update({
+        where: { id },
+        data: dados
+      });
+      return tarefaAtualizada;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new Error('Tarefa não encontrada.');
+      }
+      throw error; 
+    }
   }
 
   //remove a tarefa do array (Agora do banco de dados)
-  async delete(id: number): Promise<boolean> {
-    const tarefa = await this.getById(id);
-    if (!tarefa) return false; //caso nao encontrada
-    
-    await prisma.task.delete({
-      where: { id }
-    });
-    
-    return true;
+  async delete(id: number) {
+    try {
+      await prisma.task.delete({
+        where: { id }
+      });
+      return true;
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+        throw new Error('Tarefa não encontrada.');
+      }
+      throw error; 
+    }
   }
 }
 
